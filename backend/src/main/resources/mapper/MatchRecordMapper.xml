@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.graduation.resume.mapper.MatchRecordMapper">
+
+    <insert id="upsert" parameterType="com.graduation.resume.entity.MatchRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO match_record (
+            resume_id, job_id, rule_score, semantic_score, total_score,
+            dimension_scores_json, matched_skills_json, missing_skills_json,
+            explanation, match_engine, human_feedback
+        ) VALUES (
+            #{resumeId}, #{jobId}, #{ruleScore}, #{semanticScore}, #{totalScore},
+            #{dimensionScoresJson}, #{matchedSkillsJson}, #{missingSkillsJson},
+            #{explanation}, #{matchEngine}, 'UNRATED'
+        )
+        ON DUPLICATE KEY UPDATE
+            rule_score = VALUES(rule_score),
+            semantic_score = VALUES(semantic_score),
+            total_score = VALUES(total_score),
+            dimension_scores_json = VALUES(dimension_scores_json),
+            matched_skills_json = VALUES(matched_skills_json),
+            missing_skills_json = VALUES(missing_skills_json),
+            explanation = VALUES(explanation),
+            match_engine = VALUES(match_engine)
+    </insert>
+
+    <select id="findById" resultType="com.graduation.resume.entity.MatchRecord">
+        SELECT m.*, r.candidate_name, r.owner_user_id AS candidate_user_id, r.highest_education, r.work_years,
+               j.title AS job_title, j.city AS job_city, j.publisher_id
+        FROM match_record m
+        LEFT JOIN resume_record r ON m.resume_id = r.id
+        LEFT JOIN job_posting j ON m.job_id = j.id
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="findByResumeAndJob" resultType="com.graduation.resume.entity.MatchRecord">
+        SELECT m.*, r.candidate_name, r.owner_user_id AS candidate_user_id, r.highest_education, r.work_years,
+               j.title AS job_title, j.city AS job_city, j.publisher_id
+        FROM match_record m
+        LEFT JOIN resume_record r ON m.resume_id = r.id
+        LEFT JOIN job_posting j ON m.job_id = j.id
+        WHERE m.resume_id = #{resumeId} AND m.job_id = #{jobId}
+        LIMIT 1
+    </select>
+
+    <select id="findByJobOrderByScore" resultType="com.graduation.resume.entity.MatchRecord">
+        SELECT m.*, r.candidate_name, r.owner_user_id AS candidate_user_id, r.highest_education, r.work_years,
+               j.title AS job_title, j.city AS job_city, j.publisher_id
+        FROM match_record m
+        LEFT JOIN resume_record r ON m.resume_id = r.id
+        LEFT JOIN job_posting j ON m.job_id = j.id
+        WHERE m.job_id = #{jobId}
+        ORDER BY COALESCE(m.calibrated_score, m.total_score) DESC
+    </select>
+
+    <select id="findByResumeOrderByScore" resultType="com.graduation.resume.entity.MatchRecord">
+        SELECT m.*, r.candidate_name, r.owner_user_id AS candidate_user_id, r.highest_education, r.work_years,
+               j.title AS job_title, j.city AS job_city, j.publisher_id
+        FROM match_record m
+        LEFT JOIN resume_record r ON m.resume_id = r.id
+        LEFT JOIN job_posting j ON m.job_id = j.id
+        WHERE m.resume_id = #{resumeId}
+        ORDER BY COALESCE(m.calibrated_score, m.total_score) DESC
+    </select>
+
+    <select id="findAllRecent" resultType="com.graduation.resume.entity.MatchRecord">
+        SELECT m.*, r.candidate_name, r.owner_user_id AS candidate_user_id, r.highest_education, r.work_years,
+               j.title AS job_title, j.city AS job_city, j.publisher_id
+        FROM match_record m
+        LEFT JOIN resume_record r ON m.resume_id = r.id
+        LEFT JOIN job_posting j ON m.job_id = j.id
+        ORDER BY m.updated_at DESC
+        LIMIT 100
+    </select>
+
+    <update id="updateFeedback">
+        UPDATE match_record
+        SET human_feedback = #{humanFeedback},
+            calibrated_score = #{calibratedScore},
+            feedback_comment = #{feedbackComment},
+            feedback_by = #{feedbackBy},
+            feedback_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="getAccuracySummary" resultType="map">
+        SELECT
+            COUNT(*) AS totalMatches,
+            SUM(CASE WHEN human_feedback != 'UNRATED' THEN 1 ELSE 0 END) AS ratedMatches,
+            SUM(CASE WHEN human_feedback = 'ACCURATE' THEN 1 ELSE 0 END) AS accurateMatches,
+            SUM(CASE WHEN human_feedback = 'OVERESTIMATED' THEN 1 ELSE 0 END) AS overestimatedMatches,
+            SUM(CASE WHEN human_feedback = 'UNDERESTIMATED' THEN 1 ELSE 0 END) AS underestimatedMatches,
+            ROUND(AVG(total_score), 2) AS avgScore,
+            ROUND(AVG(CASE WHEN calibrated_score IS NOT NULL THEN ABS(total_score - calibrated_score) END), 2) AS mae
+        FROM match_record
+    </select>
+</mapper>

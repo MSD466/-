@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.graduation.resume.mapper.ResumeRecordMapper">
+
+    <insert id="insert" parameterType="com.graduation.resume.entity.ResumeRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO resume_record (
+            owner_user_id, batch_id, file_name, file_type, file_path, raw_text,
+            candidate_name, gender, phone, email, highest_education, school, major,
+            graduation_year, work_years, expected_position, expected_city, expected_salary,
+            skills_json, education_json, work_experience_json, project_experience_json,
+            self_evaluation, ai_extracted_json, parse_source, parse_status, proofread_status
+        ) VALUES (
+            #{ownerUserId}, #{batchId}, #{fileName}, #{fileType}, #{filePath}, #{rawText},
+            #{candidateName}, #{gender}, #{phone}, #{email}, #{highestEducation}, #{school}, #{major},
+            #{graduationYear}, #{workYears}, #{expectedPosition}, #{expectedCity}, #{expectedSalary},
+            #{skillsJson}, #{educationJson}, #{workExperienceJson}, #{projectExperienceJson},
+            #{selfEvaluation}, #{aiExtractedJson}, #{parseSource}, #{parseStatus}, #{proofreadStatus}
+        )
+    </insert>
+
+    <select id="findById" resultType="com.graduation.resume.entity.ResumeRecord">
+        SELECT * FROM resume_record WHERE id = #{id}
+    </select>
+
+    <select id="findList" resultType="com.graduation.resume.entity.ResumeRecord">
+        SELECT * FROM resume_record
+        <where>
+            <if test="ownerUserId != null">
+                AND owner_user_id = #{ownerUserId}
+            </if>
+            <if test="proofreadStatus != null and proofreadStatus != ''">
+                AND proofread_status = #{proofreadStatus}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    candidate_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR school LIKE CONCAT('%', #{keyword}, '%')
+                    OR major LIKE CONCAT('%', #{keyword}, '%')
+                    OR expected_position LIKE CONCAT('%', #{keyword}, '%')
+                    OR CAST(skills_json AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY created_at DESC
+    </select>
+
+    <update id="updateProofread" parameterType="com.graduation.resume.entity.ResumeRecord">
+        UPDATE resume_record
+        SET candidate_name = #{candidateName},
+            gender = #{gender},
+            phone = #{phone},
+            email = #{email},
+            highest_education = #{highestEducation},
+            school = #{school},
+            major = #{major},
+            graduation_year = #{graduationYear},
+            work_years = #{workYears},
+            expected_position = #{expectedPosition},
+            expected_city = #{expectedCity},
+            expected_salary = #{expectedSalary},
+            skills_json = #{skillsJson},
+            education_json = #{educationJson},
+            work_experience_json = #{workExperienceJson},
+            project_experience_json = #{projectExperienceJson},
+            self_evaluation = #{selfEvaluation},
+            proofread_status = 'VERIFIED',
+            proofread_by = #{proofreadBy},
+            proofread_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM resume_record WHERE id = #{id}
+    </delete>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM resume_record
+    </select>
+
+    <select id="countVerified" resultType="long">
+        SELECT COUNT(*) FROM resume_record WHERE proofread_status = 'VERIFIED'
+    </select>
+</mapper>

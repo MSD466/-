@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.graduation.resume.mapper.DirectMessageMapper">
+
+    <update id="createTableIfNotExists">
+        CREATE TABLE IF NOT EXISTS `direct_message` (
+            `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+            `sender_id` BIGINT NOT NULL COMMENT '发送方用户ID',
+            `receiver_id` BIGINT NOT NULL COMMENT '接收方用户ID',
+            `job_id` BIGINT DEFAULT NULL COMMENT '关联岗位ID',
+            `resume_id` BIGINT DEFAULT NULL COMMENT '关联简历ID',
+            `content` TEXT NOT NULL COMMENT '消息内容',
+            `msg_type` VARCHAR(20) NOT NULL DEFAULT 'TEXT' COMMENT '消息类型: TEXT/AI_GREETING',
+            `is_read` TINYINT NOT NULL DEFAULT 0 COMMENT '是否已读: 0未读 1已读',
+            `read_at` DATETIME DEFAULT NULL COMMENT '已读时间',
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+            PRIMARY KEY (`id`),
+            KEY `idx_pair_job` (`sender_id`, `receiver_id`, `job_id`),
+            KEY `idx_receiver_read` (`receiver_id`, `is_read`),
+            KEY `idx_created_at` (`created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='人企直聊站内消息表'
+    </update>
+
+    <insert id="insert" parameterType="com.graduation.resume.entity.DirectMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO direct_message (
+            sender_id, receiver_id, job_id, resume_id, content, msg_type, is_read
+        ) VALUES (
+            #{senderId}, #{receiverId}, #{jobId}, #{resumeId}, #{content}, #{msgType}, 0
+        )
+    </insert>
+
+    <select id="findById" resultType="com.graduation.resume.entity.DirectMessage">
+        SELECT m.*,
+               COALESCE(su.real_name, su.username) AS sender_name,
+               su.role AS sender_role,
+               COALESCE(ru.real_name, ru.username) AS receiver_name,
+               ru.role AS receiver_role
+        FROM direct_message m
+        LEFT JOIN sys_user su ON m.sender_id = su.id
+        LEFT JOIN sys_user ru ON m.receiver_id = ru.id
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="findAllByUserId" resultType="com.graduation.resume.entity.DirectMessage">
+        SELECT m.*,
+               COALESCE(su.real_name, su.username) AS sender_name,
+               su.role AS sender_role,
+               COALESCE(ru.real_name, ru.username) AS receiver_name,
+               ru.role AS receiver_role
+        FROM direct_message m
+        LEFT JOIN sys_user su ON m.sender_id = su.id
+        LEFT JOIN sys_user ru ON m.receiver_id = ru.id
+        WHERE m.sender_id = #{userId} OR m.receiver_id = #{userId}
+        ORDER BY m.created_at DESC, m.id DESC
+    </select>
+
+    <select id="findConversationMessages" resultType="com.graduation.resume.entity.DirectMessage">
+        SELECT m.*,
+               COALESCE(su.real_name, su.username) AS sender_name,
+               su.role AS sender_role,
+               COALESCE(ru.real_name, ru.username) AS receiver_name,
+               ru.role AS receiver_role
+        FROM direct_message m
+        LEFT JOIN sys_user su ON m.sender_id = su.id
+        LEFT JOIN sys_user ru ON m.receiver_id = ru.id
+        WHERE (
+            (m.sender_id = #{userId} AND m.receiver_id = #{peerUserId})
+            OR (m.sender_id = #{peerUserId} AND m.receiver_id = #{userId})
+        )
+        <choose>
+            <when test="jobId != null">
+                AND m.job_id = #{jobId}
+            </when>
+            <otherwise>
+                AND m.job_id IS NULL
+            </otherwise>
+        </choose>
+        ORDER BY m.created_at ASC, m.id ASC
+    </select>
+
+    <update id="markAsRead">
+        UPDATE direct_message
+        SET is_read = 1, read_at = NOW()
+        WHERE receiver_id = #{receiverId}
+          AND sender_id = #{senderId}
+          AND is_read = 0
+        <choose>
+            <when test="jobId != null">
+                AND job_id = #{jobId}
+            </when>
+            <otherwise>
+                AND job_id IS NULL
+            </otherwise>
+        </choose>
+    </update>
+
+    <select id="countTotalUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM direct_message
+        WHERE receiver_id = #{userId} AND is_read = 0
+    </select>
+
+    <update id="recallMessage">
+        UPDATE direct_message
+        SET msg_type = 'RECALLED',
+            content = '',
+            is_read = 1
+        WHERE id = #{id} AND sender_id = #{senderId}
+    </update>
+</mapper>

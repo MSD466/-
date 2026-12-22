@@ -1,0 +1,89 @@
+{
+  "datasetName": "简历抽取与人岗匹配标准标注样例集 v1.0",
+  "purpose": "用于毕业设计第5阶段量化评测 DeepSeek 简历抽取准确率（F1）及人岗混合匹配排序效果（NDCG@K / MAE）",
+  "extractionSamples": [
+    {
+      "sampleId": "EXT-001",
+      "rawText": "姓名：陈浩，男，13877301122，chenhao@guat.edu.cn。2023年毕业于桂林航天工业学院软件工程专业（全日制本科），具有2.5年Java后端开发经验。求职意向：Java后端开发工程师，期望城市：桂林，期望薪资：12K-15K。熟练使用Java、SpringBoot、MyBatis-Plus、MySQL8、Redis和Docker，有DeepSeek提示词工程落地经验。",
+      "goldStandard": {
+        "candidateName": "陈浩",
+        "gender": "男",
+        "phone": "13877301122",
+        "email": "chenhao@guat.edu.cn",
+        "highestEducation": "本科",
+        "school": "桂林航天工业学院",
+        "major": "软件工程",
+        "graduationYear": 2023,
+        "workYears": 2.5,
+        "expectedPosition": "Java后端开发工程师",
+        "expectedCity": "桂林",
+        "expectedSalary": "12K-15K",
+        "skills": ["Java", "Spring Boot", "MyBatis", "MySQL", "Redis", "Docker", "LLM应用开发"]
+      }
+    },
+    {
+      "sampleId": "EXT-002",
+      "rawText": "林思雨，女，硕士学历，桂林电子科技大学人工智能专业2025届应届毕业生。熟悉Python、Vue3、MySQL及LangChain大模型应用开发。在校期间主导开发智能问答知识库系统，负责RAG检索优化。",
+      "goldStandard": {
+        "candidateName": "林思雨",
+        "gender": "女",
+        "phone": null,
+        "email": null,
+        "highestEducation": "硕士",
+        "school": "桂林电子科技大学",
+        "major": "人工智能",
+        "graduationYear": 2025,
+        "workYears": 0.0,
+        "expectedPosition": null,
+        "expectedCity": null,
+        "expectedSalary": null,
+        "skills": ["Python", "Vue 3", "MySQL", "LLM应用开发"]
+      }
+    },
+    {
+      "sampleId": "EXT-003",
+      "rawText": "赵明，大专，市场营销专业，1年销售客服经验，熟悉Office办公软件与客户跟进沟通。",
+      "goldStandard": {
+        "candidateName": "赵明",
+        "gender": null,
+        "phone": null,
+        "email": null,
+        "highestEducation": "大专",
+        "school": null,
+        "major": "市场营销",
+        "graduationYear": null,
+        "workYears": 1.0,
+        "expectedPosition": null,
+        "expectedCity": null,
+        "expectedSalary": null,
+        "skills": []
+      }
+    }
+  ],
+  "matchingSamples": [
+    {
+      "pairId": "MATCH-001",
+      "jobTitle": "Java后端开发工程师（AI应用方向）",
+      "candidateSampleId": "EXT-001",
+      "expertGrade": 3,
+      "expertScore": 93.0,
+      "expertReason": "学历、年限、必备技能全部满足且具备大模型工程经验，强烈推荐面试"
+    },
+    {
+      "pairId": "MATCH-002",
+      "jobTitle": "Java后端开发工程师（AI应用方向）",
+      "candidateSampleId": "EXT-002",
+      "expertGrade": 2,
+      "expertScore": 74.0,
+      "expertReason": "硕士学历与AI方向契合，但缺少Java/Spring Boot后端核心栈及全职年限，可作备选培养"
+    },
+    {
+      "pairId": "MATCH-003",
+      "jobTitle": "Java后端开发工程师（AI应用方向）",
+      "candidateSampleId": "EXT-003",
+      "expertGrade": 0,
+      "expertScore": 28.0,
+      "expertReason": "学历、专业、技能均不匹配技术研发岗位"
+    }
+  ]
+}

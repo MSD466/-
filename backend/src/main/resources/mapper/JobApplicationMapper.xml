@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.graduation.resume.mapper.JobApplicationMapper">
+
+    <insert id="insert" parameterType="com.graduation.resume.entity.JobApplication" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO job_application (
+            job_id, resume_id, applicant_user_id, match_score_snapshot, stage, interview_note
+        ) VALUES (
+            #{jobId}, #{resumeId}, #{applicantUserId}, #{matchScoreSnapshot}, #{stage}, #{interviewNote}
+        )
+        ON DUPLICATE KEY UPDATE
+            match_score_snapshot = VALUES(match_score_snapshot),
+            stage = VALUES(stage)
+    </insert>
+
+    <update id="updateStage" parameterType="com.graduation.resume.entity.JobApplication">
+        UPDATE job_application
+        SET stage = #{stage},
+            interview_time = #{interviewTime},
+            interview_location = #{interviewLocation},
+            interviewer = #{interviewer},
+            interview_note = #{interviewNote}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findById" resultType="com.graduation.resume.entity.JobApplication">
+        SELECT a.*, r.candidate_name, j.title AS job_title, j.city AS job_city, e.company_name
+        FROM job_application a
+        LEFT JOIN resume_record r ON a.resume_id = r.id
+        LEFT JOIN job_posting j ON a.job_id = j.id
+        LEFT JOIN enterprise_profile e ON j.enterprise_id = e.id
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="findList" resultType="com.graduation.resume.entity.JobApplication">
+        SELECT a.*, r.candidate_name, j.title AS job_title, j.city AS job_city, e.company_name
+        FROM job_application a
+        LEFT JOIN resume_record r ON a.resume_id = r.id
+        LEFT JOIN job_posting j ON a.job_id = j.id
+        LEFT JOIN enterprise_profile e ON j.enterprise_id = e.id
+        <where>
+            <if test="jobId != null">
+                AND a.job_id = #{jobId}
+            </if>
+            <if test="applicantUserId != null">
+                AND a.applicant_user_id = #{applicantUserId}
+            </if>
+            <if test="stage != null and stage != ''">
+                AND a.stage = #{stage}
+            </if>
+        </where>
+        ORDER BY a.updated_at DESC
+    </select>
+
+    <select id="countByStage" resultType="map">
+        SELECT stage, COUNT(*) AS cnt
+        FROM job_application
+        GROUP BY stage
+    </select>
+</mapper>
