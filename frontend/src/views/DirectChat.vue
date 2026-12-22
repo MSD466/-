@@ -597,6 +597,7 @@ const initFromRouteQuery = async () => {
   const targetKey = `${peerUserId}:${jobId || 0}`
   const existing = conversations.value.find((c) => convKey(c) === targetKey)
   if (existing) {
+    if (resumeId) existing.resumeId = resumeId
     await selectConversation(existing)
     return
   }

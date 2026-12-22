@@ -31,21 +31,29 @@
             responsibilities = #{responsibilities},
             requirements = #{requirements},
             publish_status = #{publishStatus}
-        WHERE id = #{id}
+        WHERE id = #{id} AND publish_status != 'DELETED'
+    </update>
+
+    <update id="deleteOwned">
+        UPDATE job_posting SET publish_status = 'DELETED'
+        WHERE id = #{id} AND publisher_id = #{publisherId} AND publish_status != 'DELETED'
     </update>
 
     <select id="findById" resultType="com.graduation.resume.entity.JobPosting">
-        SELECT j.*, e.company_name
+        SELECT j.*, e.company_name, e.industry AS company_industry,
+               e.scale AS company_scale, e.city AS company_city, e.description AS company_description
         FROM job_posting j
         LEFT JOIN enterprise_profile e ON j.enterprise_id = e.id
-        WHERE j.id = #{id}
+        WHERE j.id = #{id} AND j.publish_status != 'DELETED'
     </select>
 
     <select id="search" resultType="com.graduation.resume.entity.JobPosting">
-        SELECT j.*, e.company_name
+        SELECT j.*, e.company_name, e.industry AS company_industry,
+               e.scale AS company_scale, e.city AS company_city, e.description AS company_description
         FROM job_posting j
         LEFT JOIN enterprise_profile e ON j.enterprise_id = e.id
         <where>
+            j.publish_status != 'DELETED'
             <if test="keyword != null and keyword != ''">
                 AND (j.title LIKE CONCAT('%', #{keyword}, '%')
                      OR j.responsibilities LIKE CONCAT('%', #{keyword}, '%')

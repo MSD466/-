@@ -38,6 +38,12 @@ public class ResumeRecord {
     private LocalDateTime updatedAt;
 
     // 联表扩展字段（企业候选人简历库展示用）
+    private Long sourceJobId;
+    private Long candidateUserId;
+    public Long getSourceJobId() { return sourceJobId; }
+    public void setSourceJobId(Long id) { sourceJobId = id; }
+    public Long getCandidateUserId() { return candidateUserId; }
+    public void setCandidateUserId(Long id) { candidateUserId = id; }
     private String sourceJobTitle;
     private BigDecimal matchScore;
     private LocalDateTime collectedAt;

@@ -89,11 +89,18 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" :width="isJobSeeker ? 220 : 260" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="openProofread(row)">
               {{ isJobSeeker ? '校对/详情' : '查看详情' }}
             </el-button>
+            <el-button v-if="isJobSeeker" link type="primary"
+              @click="router.push({ path: '/jobs', query: { resumeId: row.id, sort: 'match' } })">看推荐</el-button>
+            <el-tooltip v-if="role === 'ENTERPRISE'" :disabled="canChat(row)" content="候选人没有可用的站内求职者账号，暂时无法沟通">
+              <span style="margin:0 12px">
+                <el-button link type="success" :disabled="!canChat(row)" @click="chatWithCandidate(row)">立即沟通</el-button>
+              </span>
+            </el-tooltip>
             <el-button v-if="isJobSeeker" type="danger" link @click="removeResume(row.id)">删除</el-button>
             <el-button v-else type="danger" link @click="removeFromLibrary(row)">移出简历库</el-button>
           </template>
@@ -166,6 +173,16 @@ const router = useRouter()
 const userStore = useUserStore()
 const role = computed(() => userStore.role)
 const isJobSeeker = computed(() => role.value === 'JOB_SEEKER')
+
+function canChat(row) {
+  return Number(row.candidateUserId) > 0 && Number(row.candidateUserId) !== Number(userStore.userInfo?.userId)
+}
+function chatWithCandidate(row) {
+  if (!canChat(row)) return
+  router.push({ path: '/direct-chat', query: {
+    peerUserId: row.candidateUserId, resumeId: row.id, jobId: row.sourceJobId || undefined
+  } })
+}
 
 const resumes = ref([])
 const fileList = ref([])

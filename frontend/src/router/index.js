@@ -42,7 +42,7 @@ const routes = [
         meta: {
           roles: ['JOB_SEEKER', 'ENTERPRISE', 'ADMIN'],
           titleByRole: {
-            JOB_SEEKER: '岗位浏览与一键投递',
+            JOB_SEEKER: '找工作',
             ENTERPRISE: '职位发布管理',
             ADMIN: '岗位风控监管与技能标签体系'
           }
@@ -132,6 +132,9 @@ router.beforeEach((to, from, next) => {
     return
   }
 
+  if (role === 'JOB_SEEKER' && to.path === '/matches') {
+    return next({ path: '/jobs', query: { ...to.query, sort: 'match' }, replace: true })
+  }
   const allowedRoles = to.meta?.roles
   if (allowedRoles && role && !allowedRoles.includes(role)) {
     ElMessage.warning('当前角色无权访问该模块，已返回专属首页')

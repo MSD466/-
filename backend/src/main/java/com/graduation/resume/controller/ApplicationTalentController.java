@@ -40,7 +40,11 @@ public class ApplicationTalentController {
 
     @PostMapping("/applications")
     @RequireRole({"JOB_SEEKER"})
+    @org.springframework.transaction.annotation.Transactional
     public Result<JobApplication> apply(@RequestBody JobApplication app) {
+        if (jobApplicationMapper.lockOpenJob(app.getJobId()) == null) {
+            return Result.fail("岗位已下架，无法投递");
+        }
         app.setApplicantUserId(UserContext.getUserId());
         app.setStage("APPLIED");
         MatchRecord mr = matchRecordMapper.findByResumeAndJob(app.getResumeId(), app.getJobId());

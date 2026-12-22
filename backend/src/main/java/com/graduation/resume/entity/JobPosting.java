@@ -28,6 +28,18 @@ public class JobPosting {
     private LocalDateTime updatedAt;
     // 关联展示字段（非表列）
     private String companyName;
+    private String companyIndustry;
+    public String getCompanyIndustry() { return companyIndustry; }
+    public void setCompanyIndustry(String value) { companyIndustry = value; }
+    private String companyScale;
+    public String getCompanyScale() { return companyScale; }
+    public void setCompanyScale(String value) { companyScale = value; }
+    private String companyCity;
+    public String getCompanyCity() { return companyCity; }
+    public void setCompanyCity(String value) { companyCity = value; }
+    private String companyDescription;
+    public String getCompanyDescription() { return companyDescription; }
+    public void setCompanyDescription(String value) { companyDescription = value; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

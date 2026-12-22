@@ -37,9 +37,11 @@ public interface EnterpriseResumeLibraryMapper {
                @Param("addedBy") Long addedBy);
 
     @Select("<script>" +
-            "SELECT r.*, l.source_job_title AS sourceJobTitle, l.match_score AS matchScore, l.updated_at AS collectedAt " +
+            "SELECT r.*, u.id AS candidateUserId, j.id AS sourceJobId, l.source_job_title AS sourceJobTitle, l.match_score AS matchScore, l.updated_at AS collectedAt " +
             "FROM enterprise_resume_library l " +
             "INNER JOIN resume_record r ON l.resume_id = r.id " +
+            "LEFT JOIN sys_user u ON u.id = r.owner_user_id AND u.role = 'JOB_SEEKER' AND u.status = 1 " +
+            "LEFT JOIN job_posting j ON j.id = l.source_job_id AND j.enterprise_id = l.enterprise_id AND j.publish_status != 'DELETED' " +
             "WHERE (#{enterpriseId} IS NULL OR l.enterprise_id = #{enterpriseId}) " +
             "<if test='keyword != null and keyword != \"\"'>" +
             "AND (r.candidate_name LIKE CONCAT('%', #{keyword}, '%') " +

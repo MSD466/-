@@ -57,6 +57,15 @@ public class JobController {
         return Result.ok("岗位已发布（AI风控等级：" + risk.getAiRiskLevel() + "）", jobPostingMapper.findById(job.getId()));
     }
 
+    @DeleteMapping("/{id}")
+    @RequireRole({"ENTERPRISE"})
+    public Result<Void> delete(@PathVariable("id") Long id) {
+        if (jobPostingMapper.deleteOwned(id, UserContext.getUserId()) != 1) {
+            return Result.fail("岗位已删除或无权删除");
+        }
+        return Result.ok();
+    }
+
     @PutMapping("/{id}")
     @RequireRole({"ENTERPRISE", "ADMIN"})
     public Result<JobPosting> update(@PathVariable Long id, @RequestBody JobPosting job) {

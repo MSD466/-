@@ -10,6 +10,7 @@ import java.util.List;
 public interface JobPostingMapper {
     int insert(JobPosting job);
     int update(JobPosting job);
+    int deleteOwned(@Param("id") Long id, @Param("publisherId") Long publisherId);
     JobPosting findById(@Param("id") Long id);
     List<JobPosting> search(@Param("keyword") String keyword,
                             @Param("city") String city,
