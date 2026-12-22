@@ -8,9 +8,8 @@
         ) VALUES (
             #{jobId}, #{resumeId}, #{applicantUserId}, #{matchScoreSnapshot}, #{stage}, #{interviewNote}
         )
-        ON DUPLICATE KEY UPDATE
-            match_score_snapshot = VALUES(match_score_snapshot),
-            stage = VALUES(stage)
+        <!-- 重复投递保留原始评分和当前面试进度 -->
+        ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
     </insert>
 
     <update id="updateStage" parameterType="com.graduation.resume.entity.JobApplication">

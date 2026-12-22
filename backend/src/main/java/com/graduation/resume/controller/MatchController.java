@@ -71,11 +71,26 @@ public class MatchController {
     @PostMapping("/{id}/feedback")
     @RequireRole({"ENTERPRISE", "ADMIN"})
     public Result<MatchRecord> submitFeedback(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        String feedback = String.valueOf(body.getOrDefault("humanFeedback", "ACCURATE"));
-        BigDecimal calibratedScore = body.get("calibratedScore") != null && !body.get("calibratedScore").toString().isBlank()
-                ? new BigDecimal(body.get("calibratedScore").toString()) : null;
-        String comment = body.get("feedbackComment") != null ? body.get("feedbackComment").toString() : "";
+        MatchRecord record = matchRecordMapper.findById(id);
+        if (record == null) return Result.fail("匹配记录不存在");
+        if ("ENTERPRISE".equals(UserContext.getRole()) && !UserContext.getUserId().equals(record.getPublisherId())) {
+            return Result.fail(403, "只能复核本人发布岗位的匹配记录");
+        }
+        BigDecimal calibratedScore;
+        try {
+            calibratedScore = new BigDecimal(String.valueOf(body.get("calibratedScore")));
+        } catch (NumberFormatException e) {
+            return Result.fail("请填写人工评分");
+        }
+        if (calibratedScore.signum() < 0 || calibratedScore.compareTo(BigDecimal.valueOf(100)) > 0
+                || calibratedScore.scale() > 2) return Result.fail("评分应在 0 到 100 之间，最多两位小数");
+        int change = calibratedScore.compareTo(record.getTotalScore());
+        String feedback = change == 0 ? "ACCURATE" : change < 0 ? "OVERESTIMATED" : "UNDERESTIMATED";
+        if (!feedback.equals(body.get("humanFeedback"))) return Result.fail("评分与复核结论不一致，请刷新后核对");
+        String comment = body.get("feedbackComment") instanceof String text ? text.strip() : "";
+        if (change != 0 && comment.isBlank()) return Result.fail("调整分数时请填写复核意见");
+        if (comment.length() > 512) return Result.fail("复核意见不能超过 512 字");
         matchRecordMapper.updateFeedback(id, feedback, calibratedScore, comment, UserContext.getUserId());
-        return Result.ok("人工校准反馈已保存", matchRecordMapper.findById(id));
+        return Result.ok("复核结果已保存", matchRecordMapper.findById(id));
     }
 }

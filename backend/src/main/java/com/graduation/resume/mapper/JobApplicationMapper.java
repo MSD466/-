@@ -9,6 +9,9 @@ import java.util.Map;
 
 @Mapper
 public interface JobApplicationMapper {
+    @org.apache.ibatis.annotations.Select("SELECT id FROM job_posting WHERE id = #{id} AND publish_status = 'OPEN' FOR UPDATE")
+    Long lockOpenJob(@Param("id") Long id);
+
     int insert(JobApplication application);
     int updateStage(JobApplication application);
     JobApplication findById(@Param("id") Long id);
